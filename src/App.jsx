@@ -1,6 +1,6 @@
-import { useState } from 'react'
+
 import './App.css'
-import MainContent from './component/mainContent'
+import MainContent from './component/MainContent'
 import { Container } from '@mui/material'
 
 export default function App() {
