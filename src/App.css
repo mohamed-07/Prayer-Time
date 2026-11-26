@@ -341,10 +341,10 @@
 }
 
 .prayer-card-next {
-  border: 1px solid var(--emerald-700);
-  color: #fff;
-  background: var(--emerald-800);
-  box-shadow: 0 14px 30px rgba(13, 58, 49, 0.16);
+  border: 1px solid var(--gold-400);
+  color: #000;
+  background: var(--gold-300);
+  box-shadow: 0 14px 30px rgba(8, 42, 36, 0.12);
 }
 
 .prayer-card-completed {
@@ -369,8 +369,8 @@
 }
 
 .prayer-card-next .prayer-icon {
-  color: var(--gold-300);
-  background: rgba(255, 255, 255, 0.10);
+  color: var(--emerald-950);
+  background: rgba(8, 42, 36, 0.08);
 }
 
 .prayer-card-completed .prayer-icon {
@@ -387,8 +387,8 @@
 .next-pill {
   padding: 5px 8px;
   border-radius: 999px;
-  color: var(--emerald-950);
-  background: var(--gold-300);
+  color: #fff;
+  background: var(--emerald-900);
 }
 
 .status-label {
@@ -402,7 +402,7 @@
 }
 
 .prayer-card-next h2 {
-  color: #fff;
+  color: #000;
 }
 
 .prayer-time {
@@ -415,7 +415,7 @@
 }
 
 .prayer-card-next .prayer-time {
-  color: var(--gold-300);
+  color: #000;
 }
 
 .prayer-skeleton {
