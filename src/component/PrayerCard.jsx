@@ -1,26 +1,25 @@
 import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import CardMedia from '@mui/material/CardMedia';
-import Typography from '@mui/material/Typography';
-import prayerImage from '../assets/Islamic Quotes.jpg';
 
-export default function PrayerCard({name, time, isNext}) {
+const prayerIcons = {
+  الفجر: '◒',
+  الظهر: '☀',
+  العصر: '◐',
+  المغرب: '◡',
+  العشاء: '☾',
+};
+
+export default function PrayerCard({ name, time, isNext, status }) {
+  const statusLabel = status === 'completed' ? 'أتمت' : status === 'next' ? 'القادمة' : 'قادمة';
+
   return (
-    <Card sx={{ width: { xs: "100%", sm: 220, md: 260 }, flexShrink: 0 }} style={{ border: isNext ? "3px solid green" : ""}}>
-      <CardMedia
-        sx={{ height: 140 }}
-        image={prayerImage}
-        title="عبارة إسلامية"
-      />
-      <CardContent>
-        <h2 style={{ color: isNext ? "green" : "inherit",fontSize:"25px", fontWeight:"bold"}}>
-          {name}
-        </h2>
-        <Typography variant="h1" sx={{ color: 'text.secondary' }}
-                    style={{ color: isNext ? "green" : "inherit" }}>
-            {time}
-        </Typography>
-      </CardContent>
+    <Card className={`prayer-card prayer-card-${status}`} elevation={0}>
+      <div className="prayer-card__top">
+        <span className="prayer-icon" aria-hidden="true">{prayerIcons[name]}</span>
+        {isNext && <span className="next-pill">{statusLabel}</span>}
+        {!isNext && <span className="status-label">{statusLabel}</span>}
+      </div>
+      <h2>{name}</h2>
+      <time className="prayer-time" dateTime={time}>{time}</time>
     </Card>
   );
 }

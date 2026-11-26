@@ -1,184 +1,266 @@
-import Grid from '@mui/material/Grid';
-import Divider from '@mui/material/Divider';
-import Stack from '@mui/material/Stack';
-import PrayerCard from './PrayerCard';
-import InputLabel from '@mui/material/InputLabel';
-import MenuItem from '@mui/material/MenuItem';
-import FormControl from '@mui/material/FormControl';
-import Select from '@mui/material/Select';
-import CircularProgress from '@mui/material/CircularProgress';
-import Alert from '@mui/material/Alert';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import moment from 'moment';
-import "moment/dist/locale/ar-dz";
-import { useEffect, useState } from 'react';
+import 'moment/dist/locale/ar-dz';
+import FormControl from '@mui/material/FormControl';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
+import PrayerCard from './PrayerCard';
 
 moment.locale('ar-dz');
 
 const availableCities = [
-    { displayName: "الشلف", apiName: "Chlef", country: "DZ" },
-    { displayName: "مكة المكرمة", apiName: "Makkah al Mukarramah", country: "SA" },
-    { displayName: "الجزائر", apiName: "Algiers", country: "DZ" },
+  { displayName: 'الشلف', apiName: 'Chlef', country: 'DZ' },
+  { displayName: 'مكة المكرمة', apiName: 'Makkah al Mukarramah', country: 'SA' },
+  { displayName: 'الجزائر', apiName: 'Algiers', country: 'DZ' },
 ];
 
 const prayersArray = [
-    { key: "Fajr", displayName: "الفجر" },
-    { key: "Dhuhr", displayName: "الظهر" },
-    { key: "Asr", displayName: "العصر" },
-    { key: "Maghrib", displayName: "المغرب" },
-    { key: "Isha", displayName: "العشاء" },
+  { key: 'Fajr', displayName: 'الفجر' },
+  { key: 'Dhuhr', displayName: 'الظهر' },
+  { key: 'Asr', displayName: 'العصر' },
+  { key: 'Maghrib', displayName: 'المغرب' },
+  { key: 'Isha', displayName: 'العشاء' },
 ];
 
-export default function MainContent() {
-    const [today, setToday] = useState("");
-    const [city, setCity] = useState(availableCities[0]);
-    const [nextPrayerIndex, setNextPrayerIndex] = useState(0);
+export default function MainContent({ theme, onThemeChange }) {
+  const [today, setToday] = useState('');
+  const [city, setCity] = useState(availableCities[0]);
+  const [nextPrayerIndex, setNextPrayerIndex] = useState(0);
   const [timings, setTimings] = useState({
-    "Fajr": "04:50",
-    "Dhuhr": "12:57",
-    "Asr": "16:39",
-    "Maghrib": "19:32",
-    "Isha": "20:58",
-    });
-    const [remainingTime, setRemainingTime] = useState("");
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState("");
+    Fajr: '04:50',
+    Sunrise: '06:12',
+    Dhuhr: '12:57',
+    Asr: '16:39',
+    Maghrib: '19:32',
+    Isha: '20:58',
+  });
+  const [dateInfo, setDateInfo] = useState(null);
+  const [calculationInfo, setCalculationInfo] = useState({
+    timezone: 'Africa/Algiers',
+    method: 'Algerian Ministry of Religious Affairs',
+  });
+  const [remainingTime, setRemainingTime] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-      const controller = new AbortController();
+    const controller = new AbortController();
 
-      async function getTimings() {
-        setIsLoading(true);
-        setError("");
+    async function getTimings() {
+      setIsLoading(true);
+      setError('');
 
-        try {
-          const response = await axios.get(
-            "https://api.aladhan.com/v1/timingsByCity",
-            {
-              params: { country: city.country, city: city.apiName },
-              signal: controller.signal,
-            },
-          );
-          setTimings(response.data.data.timings);
-        } catch (requestError) {
-          if (!axios.isCancel(requestError) && requestError.name !== "CanceledError") {
-            setError("تعذر تحميل مواقيت الصلاة. تحقق من اتصال الإنترنت وحاول مرة أخرى.");
-          }
-        } finally {
-          if (!controller.signal.aborted) {
-            setIsLoading(false);
-          }
-      }
-      }
-
-      getTimings();
-      return () => controller.abort();
-    }, [city]);
-
-    useEffect(() => {
-      function updatePrayerCountdown() {
-        const now = moment();
-        setToday(now.format("D MMMM YYYY | h:mm:ss"));
-
-        let nextIndex = 0;
-        let nextPrayerTime = null;
-
-        for (let index = 0; index < prayersArray.length; index += 1) {
-          const prayerTime = moment(timings[prayersArray[index].key], "HH:mm");
-          if (prayerTime.isAfter(now)) {
-            nextIndex = index;
-            nextPrayerTime = prayerTime;
-            break;
-          }
+      try {
+        const response = await axios.get('https://api.aladhan.com/v1/timingsByCity', {
+          params: { country: city.country, city: city.apiName },
+          signal: controller.signal,
+        });
+        const data = response.data.data;
+        setTimings(data.timings);
+        setDateInfo(data.date);
+        setCalculationInfo({
+          timezone: data.meta?.timezone || '—',
+          method: data.meta?.method?.name || 'طريقة حساب افتراضية',
+        });
+      } catch (requestError) {
+        if (!axios.isCancel(requestError) && requestError.name !== 'CanceledError') {
+          setError('تعذر تحميل مواقيت الصلاة. تحقق من اتصال الإنترنت وحاول مرة أخرى.');
         }
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    }
 
-        if (!nextPrayerTime) {
-          nextIndex = 0;
-          nextPrayerTime = moment(timings.Fajr, "HH:mm").add(1, "day");
+    getTimings();
+    return () => controller.abort();
+  }, [city]);
+
+  useEffect(() => {
+    function updatePrayerCountdown() {
+      const now = moment();
+      setToday(now.format('dddd، D MMMM YYYY'));
+
+      let nextIndex = 0;
+      let nextPrayerTime = null;
+
+      for (let index = 0; index < prayersArray.length; index += 1) {
+        const prayerTime = moment(timings[prayersArray[index].key], 'HH:mm');
+        if (prayerTime.isAfter(now)) {
+          nextIndex = index;
+          nextPrayerTime = prayerTime;
+          break;
         }
-
-        setNextPrayerIndex(nextIndex);
-        const duration = moment.duration(nextPrayerTime.diff(now));
-        const hours = String(Math.floor(duration.asHours())).padStart(2, "0");
-        const minutes = String(duration.minutes()).padStart(2, "0");
-        const seconds = String(duration.seconds()).padStart(2, "0");
-        setRemainingTime(`${hours}:${minutes}:${seconds}`);
       }
 
-      updatePrayerCountdown();
-      const interval = window.setInterval(updatePrayerCountdown, 1000);
-      return () => window.clearInterval(interval);
-    }, [timings]);
+      if (!nextPrayerTime) {
+        nextPrayerTime = moment(timings.Fajr, 'HH:mm').add(1, 'day');
+      }
 
-    const handleCityChange = (event) => {
-      const cityObject = availableCities.find(
-        (availableCity) => availableCity.apiName === event.target.value,
-      );
-      if (cityObject) setCity(cityObject);
-    };
+      setNextPrayerIndex(nextIndex);
+      const duration = moment.duration(nextPrayerTime.diff(now));
+      const hours = String(Math.floor(duration.asHours())).padStart(2, '0');
+      const minutes = String(duration.minutes()).padStart(2, '0');
+      const seconds = String(duration.seconds()).padStart(2, '0');
+      setRemainingTime(`${hours}:${minutes}:${seconds}`);
+    }
+
+    updatePrayerCountdown();
+    const interval = window.setInterval(updatePrayerCountdown, 1000);
+    return () => window.clearInterval(interval);
+  }, [timings]);
+
+  const handleCityChange = (event) => {
+    const cityObject = availableCities.find(
+      (availableCity) => availableCity.apiName === event.target.value,
+    );
+    if (cityObject) setCity(cityObject);
+  };
+
+  const hijriDate = dateInfo?.hijri
+    ? `${dateInfo.hijri.day} ${dateInfo.hijri.month?.ar || dateInfo.hijri.month?.en} ${dateInfo.hijri.year} هـ`
+    : 'التاريخ الهجري';
+
+  const gregorianDate = dateInfo?.gregorian
+    ? `${dateInfo.gregorian.weekday?.ar || dateInfo.gregorian.weekday?.en}، ${dateInfo.gregorian.day} ${dateInfo.gregorian.month?.ar || dateInfo.gregorian.month?.en} ${dateInfo.gregorian.year}`
+    : today;
+
+  const getStatus = (index) => {
+    const now = moment();
+    const ishaTime = moment(timings.Isha, 'HH:mm');
+    if (now.isSameOrAfter(ishaTime) && nextPrayerIndex === 0) {
+      return index === 0 ? 'next' : 'completed';
+    }
+    if (index < nextPrayerIndex) return 'completed';
+    if (index === nextPrayerIndex) return 'next';
+    return 'upcoming';
+  };
 
   return (
-    <>
-      <Grid container spacing={2} alignItems="center">
-      <Grid size={{ xs: 12, md: 6 }}>
-        <div>
-            <h2>{today}</h2>
-            <h1> مواقيت الصلاة {city.displayName}</h1>
+    <main className="dashboard">
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-mark" aria-hidden="true">
+            <span>☾</span>
+          </div>
+          <div>
+            <strong>مواقيت</strong>
+            <span>أوقات الصلاة</span>
+          </div>
         </div>
-    </Grid>
-      <Grid size={{ xs: 12, md: 6 }}>
-        <div>
-            <h2>متبقي على صلاة {prayersArray[nextPrayerIndex].displayName}</h2>
-            <h1>{remainingTime}</h1>
+
+        <div className="header-actions">
+          <div className="location-chip">
+            <span className="location-dot" aria-hidden="true" />
+            <span>{city.displayName}</span>
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onThemeChange}
+            aria-label={theme === 'dark' ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
+          >
+            {theme === 'dark' ? '☀' : '☾'}
+          </button>
         </div>
-    </Grid>
-    </Grid>
-    <Divider style={{borderColor:'white',opacity:'0.2'}} />
+      </header>
+
+      <section className="hero-grid" aria-label="ملخص مواقيت اليوم">
+        <div className="date-panel">
+          <p className="eyebrow">اليوم</p>
+          <h1>{gregorianDate}</h1>
+          <p className="hijri-date">{hijriDate}</p>
+          <div className="date-divider" />
+          <div className="location-line">
+            <span aria-hidden="true">⌖</span>
+            <span>{city.displayName}</span>
+            <span className="timezone">{calculationInfo.timezone}</span>
+          </div>
+        </div>
+
+        <div className="countdown-panel">
+          <div className="countdown-copy">
+            <p>متبقي على</p>
+            <h2>{prayersArray[nextPrayerIndex].displayName}</h2>
+          </div>
+          <time className="countdown-time" aria-live="polite">{remainingTime}</time>
+        </div>
+      </section>
+
       {error && (
-        <Alert severity="error" sx={{ mt: 3, direction: "rtl" }}>
-          {error}
-        </Alert>
+        <div className="error-banner" role="alert">
+          <span aria-hidden="true">!</span>
+          <p>{error}</p>
+        </div>
       )}
-      {isLoading ? (
-        <Stack alignItems="center" sx={{ my: 4 }}>
-          <CircularProgress color="inherit" aria-label="جار تحميل مواقيت الصلاة" />
-        </Stack>
-      ) : (
-      <Stack direction={{ xs: "column", sm: "row" }} flexWrap="wrap" spacing={2} justifyContent="space-around" sx={{ mt: 3 }}>
-        <PrayerCard name="الفجر" time={timings.Fajr} isNext={nextPrayerIndex === 0}/>
-        <PrayerCard name="الظهر" time={timings.Dhuhr} isNext ={nextPrayerIndex === 1}/>
-        <PrayerCard name="العصر" time={timings.Asr} isNext ={nextPrayerIndex === 2}/>
-        <PrayerCard name="المغرب" time={timings.Maghrib} isNext ={nextPrayerIndex === 3}/>
-        <PrayerCard name="العشاء" time={timings.Isha} isNext ={nextPrayerIndex === 4}/>
-    </Stack>
-      )}
-      <Stack direction='row' justifyContent={'center'} sx={{ mt: 3 }}>
-            <FormControl sx={{ width: { xs: "80%", sm: "40%", md: "20%" } }}>
-        <InputLabel id="demo-simple-select-label">
-            <span style={{color:"white"}}>المدينة</span>
-        </InputLabel>
-        <Select
-          dir='ltr'
-          style={{color:"white"}}
-          labelId="demo-simple-select-label"
-          id="demo-simple-select"
-          value={city.apiName}
-          label="المدينة"
-          onChange={handleCityChange}
-        >
-          {availableCities.map((availableCity) =>{
-            return (
-              <MenuItem 
-                  key={availableCity.apiName}
-                  value={availableCity.apiName}>
+
+      <section className="prayer-section" aria-labelledby="prayer-heading">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">جدول اليوم</p>
+            <h2 id="prayer-heading">مواقيت الصلاة</h2>
+          </div>
+
+          <FormControl size="small" className="city-select">
+            <Select
+              value={city.apiName}
+              onChange={handleCityChange}
+              inputProps={{ 'aria-label': 'اختر المدينة' }}
+              MenuProps={{ disableScrollLock: true }}
+            >
+              {availableCities.map((availableCity) => (
+                <MenuItem key={availableCity.apiName} value={availableCity.apiName}>
                   {availableCity.displayName}
-              </MenuItem>
-            )
-          })}
-        </Select>
-      </FormControl>
-    </Stack>
-    {/* END SELECT CITY */}
-    </>
-  )
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </div>
+
+        {isLoading ? (
+          <div className="prayer-grid" aria-label="جار تحميل مواقيت الصلاة" aria-busy="true">
+            {prayersArray.map((prayer) => (
+              <div className="prayer-skeleton" key={prayer.key} />
+            ))}
+          </div>
+        ) : (
+          <div className="prayer-grid">
+            {prayersArray.map((prayer, index) => (
+              <PrayerCard
+                key={prayer.key}
+                name={prayer.displayName}
+                time={timings[prayer.key]}
+                isNext={index === nextPrayerIndex}
+                status={getStatus(index)}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="details-strip" aria-label="معلومات إضافية">
+        <div>
+          <span className="detail-icon" aria-hidden="true">◒</span>
+          <div>
+            <p>الشروق</p>
+            <strong>{timings.Sunrise}</strong>
+          </div>
+        </div>
+        <div>
+          <span className="detail-icon" aria-hidden="true">◷</span>
+          <div>
+            <p>المنطقة الزمنية</p>
+            <strong>{calculationInfo.timezone}</strong>
+          </div>
+        </div>
+        <div className="method-detail">
+          <span className="detail-icon" aria-hidden="true">◇</span>
+          <div>
+            <p>طريقة الحساب</p>
+            <strong>{calculationInfo.method}</strong>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }
