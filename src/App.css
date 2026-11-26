@@ -329,7 +329,7 @@
 
 .prayer-card,
 .prayer-skeleton {
-  height: 176px;
+  height: 220px;
   border: 1px solid rgba(13, 58, 49, 0.09);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.9);
@@ -592,7 +592,7 @@
   }
 
   .prayer-card {
-    height: 168px;
+    height: 200px;
   }
 }
 
@@ -657,7 +657,7 @@
 
   .prayer-card,
   .prayer-skeleton {
-    height: 156px;
+    height: 180px;
   }
 
   .details-strip {
@@ -702,7 +702,7 @@
 
   .prayer-card,
   .prayer-skeleton {
-    height: 148px;
+    height: 168px;
   }
 
   .details-strip {
