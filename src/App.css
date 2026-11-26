@@ -89,6 +89,25 @@
   gap: 8px;
 }
 
+.current-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid rgba(13, 58, 49, 0.10);
+  border-radius: 999px;
+  color: var(--emerald-900);
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.current-time svg {
+  color: var(--emerald-700);
+}
+
 .location-chip {
   gap: 8px;
   min-height: 40px;
@@ -397,7 +416,7 @@
 
 .prayer-card h2 {
   margin: 18px 0 2px;
-  font-size: 17px;
+  font-size: 22px;
   line-height: 1;
 }
 
@@ -509,10 +528,15 @@
 }
 
 .theme-dark .location-chip,
-.theme-dark .icon-button {
+.theme-dark .icon-button,
+.theme-dark .current-time {
   border-color: rgba(223, 200, 145, 0.12);
   color: #e8eee9;
   background: rgba(255, 255, 255, 0.055);
+}
+
+.theme-dark .current-time svg {
+  color: var(--gold-300);
 }
 
 .theme-dark .prayer-card:not(.prayer-card-next) {

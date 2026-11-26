@@ -26,6 +26,7 @@ const prayersArray = [
 
 export default function MainContent({ theme, onThemeChange }) {
   const [today, setToday] = useState('');
+  const [currentTime, setCurrentTime] = useState('');
   const [city, setCity] = useState(availableCities[0]);
   const [nextPrayerIndex, setNextPrayerIndex] = useState(0);
   const [timings, setTimings] = useState({
@@ -80,7 +81,8 @@ export default function MainContent({ theme, onThemeChange }) {
   useEffect(() => {
     function updatePrayerCountdown() {
       const now = moment();
-      setToday(now.format('dddd، D MMMM YYYY'));
+      setToday(now.locale('ar-dz').format('dddd، D MMMM YYYY'));
+      setCurrentTime(now.format('HH:mm:ss'));
 
       let nextIndex = 0;
       let nextPrayerTime = null;
@@ -122,8 +124,10 @@ export default function MainContent({ theme, onThemeChange }) {
     ? `${dateInfo.hijri.day} ${dateInfo.hijri.month?.ar || dateInfo.hijri.month?.en} ${dateInfo.hijri.year} هـ`
     : 'التاريخ الهجري';
 
-  const gregorianDate = dateInfo?.gregorian
-    ? `${dateInfo.gregorian.weekday?.ar || dateInfo.gregorian.weekday?.en}، ${dateInfo.gregorian.day} ${dateInfo.gregorian.month?.ar || dateInfo.gregorian.month?.en} ${dateInfo.gregorian.year}`
+  const gregorianDate = dateInfo?.gregorian?.date
+    ? moment(dateInfo.gregorian.date, 'DD-MM-YYYY')
+      .locale('ar-dz')
+      .format('dddd، D MMMM YYYY')
     : today;
 
   const getStatus = (index) => {
@@ -151,6 +155,10 @@ export default function MainContent({ theme, onThemeChange }) {
         </div>
 
         <div className="header-actions">
+          <div className="current-time">
+            <Clock3 size={16} strokeWidth={1.8} aria-hidden="true" />
+            <time dir="ltr" aria-label="الوقت الآن">{currentTime}</time>
+          </div>
           <div className="location-chip">
             <span className="location-dot" aria-hidden="true" />
             <span>{city.displayName}</span>
@@ -183,7 +191,7 @@ export default function MainContent({ theme, onThemeChange }) {
 
         <div className="countdown-panel">
           <div className="countdown-copy">
-            <p>متبقي على</p>
+            <p>متبقي على صلاة</p>
             <h2>{prayersArray[nextPrayerIndex].displayName}</h2>
           </div>
           <time className="countdown-time" aria-live="polite">{remainingTime}</time>
