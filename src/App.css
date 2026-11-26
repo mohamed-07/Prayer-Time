@@ -68,10 +68,6 @@
   box-shadow: 0 8px 20px rgba(8, 42, 36, 0.12);
 }
 
-.brand-mark span {
-  transform: translateY(-1px);
-}
-
 .brand strong,
 .brand span {
   display: block;
@@ -202,9 +198,8 @@
   font-size: 13px;
 }
 
-.location-line > span:first-child {
+.location-line > svg {
   color: var(--gold-300);
-  font-size: 18px;
 }
 
 .timezone {
@@ -265,16 +260,9 @@
   background: #fff8f5;
 }
 
-.error-banner span {
-  display: grid;
-  width: 24px;
-  height: 24px;
+.error-banner > svg {
   flex: 0 0 24px;
-  place-items: center;
-  border-radius: 50%;
-  color: #fff;
-  background: #a25546;
-  font-weight: 700;
+  color: #a25546;
 }
 
 .error-banner p {

@@ -5,6 +5,7 @@ import 'moment/dist/locale/ar-dz';
 import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
+import { AlertCircle, Clock3, Compass, MapPin, Moon, MoonStar, Sun, Sunrise } from 'lucide-react';
 import PrayerCard from './PrayerCard';
 
 moment.locale('ar-dz');
@@ -141,7 +142,7 @@ export default function MainContent({ theme, onThemeChange }) {
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">
-            <span>☾</span>
+            <MoonStar size={23} strokeWidth={1.6} />
           </div>
           <div>
             <strong>مواقيت</strong>
@@ -160,7 +161,9 @@ export default function MainContent({ theme, onThemeChange }) {
             onClick={onThemeChange}
             aria-label={theme === 'dark' ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
           >
-            {theme === 'dark' ? '☀' : '☾'}
+            {theme === 'dark'
+              ? <Sun size={18} strokeWidth={1.8} aria-hidden="true" />
+              : <Moon size={18} strokeWidth={1.8} aria-hidden="true" />}
           </button>
         </div>
       </header>
@@ -172,7 +175,7 @@ export default function MainContent({ theme, onThemeChange }) {
           <p className="hijri-date">{hijriDate}</p>
           <div className="date-divider" />
           <div className="location-line">
-            <span aria-hidden="true">⌖</span>
+            <MapPin size={17} strokeWidth={1.8} aria-hidden="true" />
             <span>{city.displayName}</span>
             <span className="timezone">{calculationInfo.timezone}</span>
           </div>
@@ -189,7 +192,7 @@ export default function MainContent({ theme, onThemeChange }) {
 
       {error && (
         <div className="error-banner" role="alert">
-          <span aria-hidden="true">!</span>
+          <AlertCircle size={20} strokeWidth={1.8} aria-hidden="true" />
           <p>{error}</p>
         </div>
       )}
@@ -240,21 +243,21 @@ export default function MainContent({ theme, onThemeChange }) {
 
       <section className="details-strip" aria-label="معلومات إضافية">
         <div>
-          <span className="detail-icon" aria-hidden="true">◒</span>
+          <span className="detail-icon" aria-hidden="true"><Sunrise size={18} strokeWidth={1.8} /></span>
           <div>
             <p>الشروق</p>
             <strong>{timings.Sunrise}</strong>
           </div>
         </div>
         <div>
-          <span className="detail-icon" aria-hidden="true">◷</span>
+          <span className="detail-icon" aria-hidden="true"><Clock3 size={18} strokeWidth={1.8} /></span>
           <div>
             <p>المنطقة الزمنية</p>
             <strong>{calculationInfo.timezone}</strong>
           </div>
         </div>
         <div className="method-detail">
-          <span className="detail-icon" aria-hidden="true">◇</span>
+          <span className="detail-icon" aria-hidden="true"><Compass size={18} strokeWidth={1.8} /></span>
           <div>
             <p>طريقة الحساب</p>
             <strong>{calculationInfo.method}</strong>
