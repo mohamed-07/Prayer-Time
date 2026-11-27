@@ -209,7 +209,9 @@ export default function MainContent({ theme, onThemeChange }) {
         <div className="header-actions">
           <div className="current-time">
             <Clock3 size={16} strokeWidth={1.8} aria-hidden="true" />
-            <time dir="ltr" aria-label="الوقت الآن">{currentTime}</time>
+            <time dir="ltr" aria-label="الوقت الآن">
+              {currentTime}
+            </time>
           </div>
           <div className="location-chip">
             <span className="location-dot" aria-hidden="true" />
@@ -219,11 +221,15 @@ export default function MainContent({ theme, onThemeChange }) {
             type="button"
             className="icon-button"
             onClick={onThemeChange}
-            aria-label={theme === 'dark' ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
+            aria-label={
+              theme === "dark" ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الداكن"
+            }
           >
-            {theme === 'dark'
-              ? <Sun size={18} strokeWidth={1.8} aria-hidden="true" />
-              : <Moon size={18} strokeWidth={1.8} aria-hidden="true" />}
+            {theme === "dark" ? (
+              <Sun size={18} strokeWidth={1.8} aria-hidden="true" />
+            ) : (
+              <Moon size={18} strokeWidth={1.8} aria-hidden="true" />
+            )}
           </button>
         </div>
       </header>
@@ -246,7 +252,9 @@ export default function MainContent({ theme, onThemeChange }) {
             <p>متبقي على صلاة</p>
             <h2>{prayersArray[nextPrayerIndex].displayName}</h2>
           </div>
-          <time className="countdown-time" aria-live="polite">{remainingTime}</time>
+          <time className="countdown-time" aria-live="polite">
+            {remainingTime}
+          </time>
         </div>
       </section>
 
@@ -268,11 +276,14 @@ export default function MainContent({ theme, onThemeChange }) {
             <Select
               value={city.apiName}
               onChange={handleCityChange}
-              inputProps={{ 'aria-label': 'اختر المدينة' }}
+              inputProps={{ "aria-label": "اختر المدينة" }}
               MenuProps={{ disableScrollLock: true }}
             >
               {availableCities.map((availableCity) => (
-                <MenuItem key={availableCity.apiName} value={availableCity.apiName}>
+                <MenuItem
+                  key={availableCity.apiName}
+                  value={availableCity.apiName}
+                >
                   {availableCity.displayName}
                 </MenuItem>
               ))}
@@ -281,7 +292,11 @@ export default function MainContent({ theme, onThemeChange }) {
         </div>
 
         {isLoading ? (
-          <div className="prayer-grid" aria-label="جار تحميل مواقيت الصلاة" aria-busy="true">
+          <div
+            className="prayer-grid"
+            aria-label="جار تحميل مواقيت الصلاة"
+            aria-busy="true"
+          >
             {prayersArray.map((prayer) => (
               <div className="prayer-skeleton" key={prayer.key} />
             ))}
@@ -303,21 +318,27 @@ export default function MainContent({ theme, onThemeChange }) {
 
       <section className="details-strip" aria-label="معلومات إضافية">
         <div>
-          <span className="detail-icon" aria-hidden="true"><Sunrise size={18} strokeWidth={1.8} /></span>
+          <span className="detail-icon" aria-hidden="true">
+            <Sunrise size={18} strokeWidth={1.8} />
+          </span>
           <div>
             <p>الشروق</p>
             <strong>{timings.Sunrise}</strong>
           </div>
         </div>
         <div>
-          <span className="detail-icon" aria-hidden="true"><Clock3 size={18} strokeWidth={1.8} /></span>
+          <span className="detail-icon" aria-hidden="true">
+            <Clock3 size={18} strokeWidth={1.8} />
+          </span>
           <div>
             <p>المنطقة الزمنية</p>
             <strong>{calculationInfo.timezone}</strong>
           </div>
         </div>
         <div className="method-detail">
-          <span className="detail-icon" aria-hidden="true"><Compass size={18} strokeWidth={1.8} /></span>
+          <span className="detail-icon" aria-hidden="true">
+            <Compass size={18} strokeWidth={1.8} />
+          </span>
           <div>
             <p>طريقة الحساب</p>
             <strong>{calculationInfo.method}</strong>
@@ -331,19 +352,19 @@ export default function MainContent({ theme, onThemeChange }) {
             <MoonStar size={21} strokeWidth={1.7} />
           </span>
           <div>
-            <h2>الوقت المتبقي شهر لرمضان المبارك</h2>
+            <h2>الوقت المتبقي لشهر رمضان المبارك</h2>
             <p>
-              {ramadanStatus === 'ready'
+              {ramadanStatus === "ready"
                 ? `بداية متوقعة في ${ramadanStartLabel}`
-                : 'بحسب التقويم الهجري'}
+                : "بحسب التقويم الهجري"}
             </p>
           </div>
         </div>
         <p className="ramadan-time" aria-live="off">
-          {ramadanStatus === 'loading'
-            ? 'جارٍ حساب الموعد...'
-            : ramadanStatus === 'error'
-              ? 'تعذر تحديد موعد رمضان'
+          {ramadanStatus === "loading"
+            ? "جارٍ حساب الموعد..."
+            : ramadanStatus === "error"
+              ? "تعذر تحديد موعد رمضان"
               : ramadanRemaining}
         </p>
       </section>
