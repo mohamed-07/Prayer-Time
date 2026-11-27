@@ -43,8 +43,13 @@ export default function MainContent({ theme, onThemeChange }) {
     method: 'Algerian Ministry of Religious Affairs',
   });
   const [remainingTime, setRemainingTime] = useState('');
+  const [ramadanDate, setRamadanDate] = useState('');
+  const [ramadanRemaining, setRamadanRemaining] = useState('');
+  const [ramadanStatus, setRamadanStatus] = useState('loading');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const hijriYear = Number(dateInfo?.hijri?.year);
+  const hijriMonth = Number(dateInfo?.hijri?.month?.number);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,6 +84,38 @@ export default function MainContent({ theme, onThemeChange }) {
   }, [city]);
 
   useEffect(() => {
+    if (!hijriYear || !hijriMonth) return undefined;
+
+    const controller = new AbortController();
+    const ramadanYear = hijriMonth >= 9 ? hijriYear + 1 : hijriYear;
+
+    async function getRamadanDate() {
+      setRamadanStatus('loading');
+      setRamadanDate('');
+
+      try {
+        const response = await axios.get(
+          `https://api.aladhan.com/v1/hToG/1-9-${ramadanYear}`,
+          { signal: controller.signal },
+        );
+        const convertedDate = response.data?.data?.gregorian?.date;
+        if (!convertedDate) {
+          throw new Error('Ramadan date was missing from the calendar response.');
+        }
+        setRamadanDate(convertedDate);
+        setRamadanStatus('ready');
+      } catch (requestError) {
+        if (!axios.isCancel(requestError) && requestError.name !== 'CanceledError') {
+          setRamadanStatus('error');
+        }
+      }
+    }
+
+    getRamadanDate();
+    return () => controller.abort();
+  }, [hijriMonth, hijriYear]);
+
+  useEffect(() => {
     function updatePrayerCountdown() {
       const now = moment();
       setToday(now.locale('ar-dz').format('dddd، D MMMM YYYY'));
@@ -106,12 +143,24 @@ export default function MainContent({ theme, onThemeChange }) {
       const minutes = String(duration.minutes()).padStart(2, '0');
       const seconds = String(duration.seconds()).padStart(2, '0');
       setRemainingTime(`${hours}:${minutes}:${seconds}`);
+
+      if (ramadanDate) {
+        const ramadanStart = moment(ramadanDate, 'DD-MM-YYYY').startOf('day');
+        const ramadanDuration = moment.duration(Math.max(0, ramadanStart.diff(now)));
+        const days = Math.floor(ramadanDuration.asDays());
+        const ramadanHours = String(ramadanDuration.hours()).padStart(2, '0');
+        const ramadanMinutes = String(ramadanDuration.minutes()).padStart(2, '0');
+        const ramadanSeconds = String(ramadanDuration.seconds()).padStart(2, '0');
+        setRamadanRemaining(
+          `${days} يوم، ${ramadanHours}:${ramadanMinutes}:${ramadanSeconds}`,
+        );
+      }
     }
 
     updatePrayerCountdown();
     const interval = window.setInterval(updatePrayerCountdown, 1000);
     return () => window.clearInterval(interval);
-  }, [timings]);
+  }, [ramadanDate, timings]);
 
   const handleCityChange = (event) => {
     const cityObject = availableCities.find(
@@ -129,6 +178,9 @@ export default function MainContent({ theme, onThemeChange }) {
       .locale('ar-dz')
       .format('dddd، D MMMM YYYY')
     : today;
+  const ramadanStartLabel = ramadanDate
+    ? moment(ramadanDate, 'DD-MM-YYYY').locale('ar-dz').format('D MMMM YYYY')
+    : '';
 
   const getStatus = (index) => {
     const now = moment();
@@ -271,6 +323,29 @@ export default function MainContent({ theme, onThemeChange }) {
             <strong>{calculationInfo.method}</strong>
           </div>
         </div>
+      </section>
+
+      <section className="ramadan-panel" aria-label="العد التنازلي لشهر رمضان">
+        <div className="ramadan-heading">
+          <span className="ramadan-icon" aria-hidden="true">
+            <MoonStar size={21} strokeWidth={1.7} />
+          </span>
+          <div>
+            <h2>الوقت المتبقي شهر لرمضان المبارك</h2>
+            <p>
+              {ramadanStatus === 'ready'
+                ? `بداية متوقعة في ${ramadanStartLabel}`
+                : 'بحسب التقويم الهجري'}
+            </p>
+          </div>
+        </div>
+        <p className="ramadan-time" aria-live="off">
+          {ramadanStatus === 'loading'
+            ? 'جارٍ حساب الموعد...'
+            : ramadanStatus === 'error'
+              ? 'تعذر تحديد موعد رمضان'
+              : ramadanRemaining}
+        </p>
       </section>
     </main>
   );
