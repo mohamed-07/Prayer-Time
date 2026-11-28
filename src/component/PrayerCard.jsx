@@ -10,7 +10,7 @@ const prayerIcons = {
 };
 
 export default function PrayerCard({ name, time, isNext, status }) {
-  const statusLabel = status === 'completed' ? 'أتمت' : status === 'next' ? 'القادمة' : 'قادمة';
+  const statusLabel = status === 'completed' ? 'تمت' : status === 'next' ? 'القادمة' : 'قادمة';
   const PrayerIcon = prayerIcons[name];
 
   return (
