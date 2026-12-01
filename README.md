@@ -40,7 +40,11 @@
 
 ## Screenshots
 
-![Prayer Time Application](./prayer-time.png)
+Add an application screenshot to this section when available:
+
+```text
+docs/screenshots/prayer-time.png
+```
 
 ## Getting Started
 
