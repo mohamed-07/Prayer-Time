@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import axios from 'axios';
-import moment from 'moment';
-import 'moment/dist/locale/ar-dz';
-import 'moment/dist/locale/en-gb';
-import FormControl from '@mui/material/FormControl';
-import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
-import { AlertCircle, Clock3, Compass, MapPin, Moon, MoonStar, Sun, Sunrise } from 'lucide-react';
+import {
+  AlertIcon,
+  ClockIcon,
+  CompassIcon,
+  MapPinIcon,
+  MoonIcon,
+  MoonStarIcon,
+  SunIcon,
+  SunriseIcon,
+} from './Icons';
 import PrayerCard from './PrayerCard';
-
-moment.locale('ar-dz');
 
 const cityNames = [
   { ar: 'الشلف', en: 'Chlef', apiName: 'Chlef', country: 'DZ' },
@@ -24,6 +24,22 @@ const prayerNames = [
   { key: 'Maghrib', ar: 'المغرب', en: 'Maghrib' },
   { key: 'Isha', ar: 'العشاء', en: 'Isha' },
 ];
+
+function timeParts(time) {
+  const [hours, minutes] = time.split(':').map(Number);
+  return { hours, minutes };
+}
+
+function createPrayerDate(time, now) {
+  const { hours, minutes } = timeParts(time);
+  const date = new Date(now);
+  date.setHours(hours, minutes, 0, 0);
+  return date;
+}
+
+function padTwo(value) {
+  return String(value).padStart(2, '0');
+}
 
 const translations = {
   ar: {
@@ -137,11 +153,17 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
       setError('');
 
       try {
-        const response = await axios.get('https://api.aladhan.com/v1/timingsByCity', {
-          params: { country: city.country, city: city.apiName },
-          signal: controller.signal,
+        const params = new URLSearchParams({
+          country: city.country,
+          city: city.apiName,
         });
-        const data = response.data.data;
+        const response = await fetch(
+          `https://api.aladhan.com/v1/timingsByCity?${params}`,
+          { signal: controller.signal },
+        );
+        if (!response.ok) throw new Error(`Prayer API returned ${response.status}`);
+        const payload = await response.json();
+        const data = payload.data;
         setTimings(data.timings);
         setDateInfo(data.date);
         setCalculationInfo({
@@ -149,7 +171,7 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
           method: data.meta?.method?.name || labels.fallbackMethod,
         });
       } catch (requestError) {
-        if (!axios.isCancel(requestError) && requestError.name !== 'CanceledError') {
+        if (requestError.name !== 'AbortError') {
           setError(labels.error);
         }
       } finally {
@@ -172,18 +194,20 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
       setRamadanDate('');
 
       try {
-        const response = await axios.get(
+        const response = await fetch(
           `https://api.aladhan.com/v1/hToG/1-9-${ramadanYear}`,
           { signal: controller.signal },
         );
-        const convertedDate = response.data?.data?.gregorian?.date;
+        if (!response.ok) throw new Error(`Calendar API returned ${response.status}`);
+        const payload = await response.json();
+        const convertedDate = payload.data?.gregorian?.date;
         if (!convertedDate) {
           throw new Error('Ramadan date was missing from the calendar response.');
         }
         setRamadanDate(convertedDate);
         setRamadanStatus('ready');
       } catch (requestError) {
-        if (!axios.isCancel(requestError) && requestError.name !== 'CanceledError') {
+        if (requestError.name !== 'AbortError') {
           setRamadanStatus('error');
         }
       }
@@ -195,20 +219,23 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
 
   useEffect(() => {
     function updatePrayerCountdown() {
-      const now = moment();
+      const now = new Date();
       setToday(
-        now
-          .locale(isArabic ? 'ar-dz' : 'en-gb')
-          .format(isArabic ? 'dddd، D MMMM YYYY' : 'dddd, MMMM D, YYYY'),
+        new Intl.DateTimeFormat(isArabic ? 'ar-DZ' : 'en-US', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        }).format(now),
       );
-      setCurrentTime(now.format('HH:mm:ss'));
+      setCurrentTime(`${padTwo(now.getHours())}:${padTwo(now.getMinutes())}:${padTwo(now.getSeconds())}`);
 
       let nextIndex = 0;
       let nextPrayerTime = null;
 
       for (let index = 0; index < prayersArray.length; index += 1) {
-        const prayerTime = moment(timings[prayersArray[index].key], 'HH:mm');
-        if (prayerTime.isAfter(now)) {
+        const prayerTime = createPrayerDate(timings[prayersArray[index].key], now);
+        if (prayerTime > now) {
           nextIndex = index;
           nextPrayerTime = prayerTime;
           break;
@@ -216,23 +243,27 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
       }
 
       if (!nextPrayerTime) {
-        nextPrayerTime = moment(timings.Fajr, 'HH:mm').add(1, 'day');
+        nextPrayerTime = createPrayerDate(timings.Fajr, now);
+        nextPrayerTime.setDate(nextPrayerTime.getDate() + 1);
       }
 
       setNextPrayerIndex(nextIndex);
-      const duration = moment.duration(nextPrayerTime.diff(now));
-      const hours = String(Math.floor(duration.asHours())).padStart(2, '0');
-      const minutes = String(duration.minutes()).padStart(2, '0');
-      const seconds = String(duration.seconds()).padStart(2, '0');
+      const difference = Math.max(0, nextPrayerTime.getTime() - now.getTime());
+      const totalSeconds = Math.floor(difference / 1000);
+      const hours = padTwo(Math.floor(totalSeconds / 3600));
+      const minutes = padTwo(Math.floor((totalSeconds % 3600) / 60));
+      const seconds = padTwo(totalSeconds % 60);
       setRemainingTime(`${hours}:${minutes}:${seconds}`);
 
       if (ramadanDate) {
-        const ramadanStart = moment(ramadanDate, 'DD-MM-YYYY').startOf('day');
-        const ramadanDuration = moment.duration(Math.max(0, ramadanStart.diff(now)));
-        const days = Math.floor(ramadanDuration.asDays());
-        const ramadanHours = String(ramadanDuration.hours()).padStart(2, '0');
-        const ramadanMinutes = String(ramadanDuration.minutes()).padStart(2, '0');
-        const ramadanSeconds = String(ramadanDuration.seconds()).padStart(2, '0');
+        const [day, month, year] = ramadanDate.split('-').map(Number);
+        const ramadanStart = new Date(year, month - 1, day);
+        const ramadanDifference = Math.max(0, ramadanStart.getTime() - now.getTime());
+        const ramadanSecondsTotal = Math.floor(ramadanDifference / 1000);
+        const days = Math.floor(ramadanSecondsTotal / 86400);
+        const ramadanHours = padTwo(Math.floor((ramadanSecondsTotal % 86400) / 3600));
+        const ramadanMinutes = padTwo(Math.floor((ramadanSecondsTotal % 3600) / 60));
+        const ramadanSeconds = padTwo(ramadanSecondsTotal % 60);
         setRamadanRemaining(
           isArabic
             ? `${days} يوم، ${ramadanHours}:${ramadanMinutes}:${ramadanSeconds}`
@@ -260,23 +291,34 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
     : labels.hijriFallback;
 
   const gregorianDate = dateInfo?.gregorian?.date
-    ? moment(dateInfo.gregorian.date, 'DD-MM-YYYY')
-      .locale(isArabic ? 'ar-dz' : 'en-gb')
-      .format(isArabic ? 'dddd، D MMMM YYYY' : 'dddd, MMMM D, YYYY')
+    ? (() => {
+      const [day, month, year] = dateInfo.gregorian.date.split('-').map(Number);
+      return new Intl.DateTimeFormat(isArabic ? 'ar-DZ' : 'en-US', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(new Date(year, month - 1, day));
+    })()
     : today;
   const ramadanStartLabel = ramadanDate
-    ? moment(ramadanDate, 'DD-MM-YYYY')
-      .locale(isArabic ? 'ar-dz' : 'en-gb')
-      .format(isArabic ? 'D MMMM YYYY' : 'MMMM D, YYYY')
+    ? (() => {
+      const [day, month, year] = ramadanDate.split('-').map(Number);
+      return new Intl.DateTimeFormat(isArabic ? 'ar-DZ' : 'en-US', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(new Date(year, month - 1, day));
+    })()
     : '';
   const selectedCityName = isArabic
     ? city.ar
     : city.en;
 
   const getStatus = (index) => {
-    const now = moment();
-    const ishaTime = moment(timings.Isha, 'HH:mm');
-    if (now.isSameOrAfter(ishaTime) && nextPrayerIndex === 0) {
+    const now = new Date();
+    const ishaTime = createPrayerDate(timings.Isha, now);
+    if (now >= ishaTime && nextPrayerIndex === 0) {
       return index === 0 ? 'next' : 'completed';
     }
     if (index < nextPrayerIndex) return 'completed';
@@ -289,7 +331,7 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">
-            <MoonStar size={23} strokeWidth={1.6} />
+            <MoonStarIcon size={23} />
           </div>
           <div>
             <strong>{labels.brand}</strong>
@@ -299,7 +341,7 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
 
         <div className="header-actions">
           <div className="current-time">
-            <Clock3 size={16} strokeWidth={1.8} aria-hidden="true" />
+            <ClockIcon size={16} />
             <time dir="ltr" aria-label="الوقت الآن">
               {currentTime}
             </time>
@@ -323,9 +365,9 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
             aria-label={theme === 'dark' ? labels.themeToLight : labels.themeToDark}
           >
             {theme === "dark" ? (
-              <Sun size={18} strokeWidth={1.8} aria-hidden="true" />
+              <SunIcon size={18} />
             ) : (
-              <Moon size={18} strokeWidth={1.8} aria-hidden="true" />
+              <MoonIcon size={18} />
             )}
           </button>
         </div>
@@ -338,7 +380,7 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
           <p className="hijri-date">{hijriDate}</p>
           <div className="date-divider" />
           <div className="location-line">
-            <MapPin size={17} strokeWidth={1.8} aria-hidden="true" />
+            <MapPinIcon size={17} />
             <span>{selectedCityName}</span>
             <span className="timezone">{calculationInfo.timezone}</span>
           </div>
@@ -357,7 +399,7 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
 
       {error && (
         <div className="error-banner" role="alert">
-          <AlertCircle size={20} strokeWidth={1.8} aria-hidden="true" />
+          <AlertIcon size={20} />
           <p>{error}</p>
         </div>
       )}
@@ -369,23 +411,21 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
             <h2 id="prayer-heading">{labels.prayerTimes}</h2>
           </div>
 
-          <FormControl size="small" className="city-select">
-            <Select
-              value={city.apiName}
-              onChange={handleCityChange}
-              inputProps={{ "aria-label": labels.cityAria }}
-              MenuProps={{ disableScrollLock: true }}
-            >
-              {availableCities.map((availableCity) => (
-                <MenuItem
-                  key={availableCity.apiName}
-                  value={availableCity.apiName}
-                >
-                  {availableCity.displayName}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <select
+            className="city-select-native"
+            value={city.apiName}
+            onChange={handleCityChange}
+            aria-label={labels.cityAria}
+          >
+            {availableCities.map((availableCity) => (
+              <option
+                key={availableCity.apiName}
+                value={availableCity.apiName}
+              >
+                {availableCity.displayName}
+              </option>
+            ))}
+          </select>
         </div>
 
         {isLoading ? (
@@ -418,7 +458,7 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
       <section className="details-strip" aria-label="معلومات إضافية">
         <div>
           <span className="detail-icon" aria-hidden="true">
-            <Sunrise size={18} strokeWidth={1.8} />
+            <SunriseIcon size={18} />
           </span>
           <div>
             <p>{labels.sunrise}</p>
@@ -427,7 +467,7 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
         </div>
         <div>
           <span className="detail-icon" aria-hidden="true">
-            <Clock3 size={18} strokeWidth={1.8} />
+            <ClockIcon size={18} />
           </span>
           <div>
             <p>{labels.timezone}</p>
@@ -436,7 +476,7 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
         </div>
         <div className="method-detail">
           <span className="detail-icon" aria-hidden="true">
-            <Compass size={18} strokeWidth={1.8} />
+            <CompassIcon size={18} />
           </span>
           <div>
             <p>{labels.method}</p>
@@ -448,7 +488,7 @@ export default function MainContent({ theme, language, onThemeChange, onLanguage
       <section className="ramadan-panel" aria-label={labels.ramadanTitle}>
         <div className="ramadan-heading">
           <span className="ramadan-icon" aria-hidden="true">
-            <MoonStar size={21} strokeWidth={1.7} />
+            <MoonStarIcon size={21} />
           </span>
           <div>
             <h2>{labels.ramadanTitle}</h2>

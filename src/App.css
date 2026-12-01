@@ -315,6 +315,24 @@
   min-width: 168px;
 }
 
+.city-select-native {
+  width: 168px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(13, 58, 49, 0.14);
+  border-radius: 12px;
+  color: var(--emerald-950);
+  background: #fff;
+  font-family: "IBM Plex Sans Arabic", sans-serif;
+  cursor: pointer;
+}
+
+.theme-dark .city-select-native {
+  border-color: rgba(223, 200, 145, 0.16);
+  color: #edf3ef;
+  background: #0e2a24;
+}
+
 .city-select .MuiOutlinedInput-root {
   height: 44px;
   border-radius: 12px;

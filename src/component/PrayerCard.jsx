@@ -1,12 +1,11 @@
-import Card from '@mui/material/Card';
-import { MoonStar, Sun, SunMedium, Sunrise, Sunset } from 'lucide-react';
+import { MoonStarIcon, SunIcon, SunMediumIcon, SunriseIcon, SunsetIcon } from './Icons';
 
 const prayerIcons = {
-  Fajr: Sunrise,
-  Dhuhr: Sun,
-  Asr: SunMedium,
-  Maghrib: Sunset,
-  Isha: MoonStar,
+  Fajr: SunriseIcon,
+  Dhuhr: SunIcon,
+  Asr: SunMediumIcon,
+  Maghrib: SunsetIcon,
+  Isha: MoonStarIcon,
 };
 
 export default function PrayerCard({ prayerKey, name, time, isNext, status, labels }) {
@@ -15,27 +14,8 @@ export default function PrayerCard({ prayerKey, name, time, isNext, status, labe
   const PrayerIcon = prayerIcons[prayerKey];
 
   return (
-    <Card
+    <article
       className={`prayer-card prayer-card-${status}`}
-      elevation={0}
-      sx={isNext ? {
-        backgroundColor: '#dfc891',
-        borderColor: '#cdb272',
-        color: '#000',
-        '& h2, & .prayer-time': {
-          color: '#000',
-          opacity: 1,
-          visibility: 'visible',
-        },
-        '& .prayer-icon': {
-          color: '#082a24',
-          backgroundColor: 'rgba(8, 42, 36, 0.08)',
-        },
-        '& .next-pill': {
-          color: '#fff',
-          backgroundColor: '#0d3a31',
-        },
-      } : undefined}
     >
       <div className="prayer-card__top">
         <span className="prayer-icon" aria-hidden="true">
@@ -54,6 +34,6 @@ export default function PrayerCard({ prayerKey, name, time, isNext, status, labe
       >
         {time}
       </time>
-    </Card>
+    </article>
   );
 }
