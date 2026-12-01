@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import moment from 'moment';
 import 'moment/dist/locale/ar-dz';
+import 'moment/dist/locale/en-gb';
 import FormControl from '@mui/material/FormControl';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
@@ -10,24 +11,101 @@ import PrayerCard from './PrayerCard';
 
 moment.locale('ar-dz');
 
-const availableCities = [
-  { displayName: 'الشلف', apiName: 'Chlef', country: 'DZ' },
-  { displayName: 'مكة المكرمة', apiName: 'Makkah al Mukarramah', country: 'SA' },
-  { displayName: 'الجزائر', apiName: 'Algiers', country: 'DZ' },
+const cityNames = [
+  { ar: 'الشلف', en: 'Chlef', apiName: 'Chlef', country: 'DZ' },
+  { ar: 'مكة المكرمة', en: 'Makkah', apiName: 'Makkah al Mukarramah', country: 'SA' },
+  { ar: 'الجزائر', en: 'Algiers', apiName: 'Algiers', country: 'DZ' },
 ];
 
-const prayersArray = [
-  { key: 'Fajr', displayName: 'الفجر' },
-  { key: 'Dhuhr', displayName: 'الظهر' },
-  { key: 'Asr', displayName: 'العصر' },
-  { key: 'Maghrib', displayName: 'المغرب' },
-  { key: 'Isha', displayName: 'العشاء' },
+const prayerNames = [
+  { key: 'Fajr', ar: 'الفجر', en: 'Fajr' },
+  { key: 'Dhuhr', ar: 'الظهر', en: 'Dhuhr' },
+  { key: 'Asr', ar: 'العصر', en: 'Asr' },
+  { key: 'Maghrib', ar: 'المغرب', en: 'Maghrib' },
+  { key: 'Isha', ar: 'العشاء', en: 'Isha' },
 ];
 
-export default function MainContent({ theme, onThemeChange }) {
+const translations = {
+  ar: {
+    brand: 'مواقيت',
+    subtitle: 'أوقات الصلاة',
+    today: 'اليوم',
+    remainingFor: 'متبقي على صلاة',
+    dailySchedule: 'جدول اليوم',
+    prayerTimes: 'مواقيت الصلاة',
+    loading: 'جار تحميل مواقيت الصلاة',
+    sunrise: 'الشروق',
+    timezone: 'المنطقة الزمنية',
+    method: 'طريقة الحساب',
+    ramadanTitle: 'الوقت المتبقي لشهر رمضان المبارك',
+    accordingToCalendar: 'بحسب التقويم الهجري',
+    startsOn: 'بداية متوقعة في',
+    calculating: 'جارٍ حساب الموعد...',
+    ramadanError: 'تعذر تحديد موعد رمضان',
+    ramadanUnit: 'يوم',
+    error: 'تعذر تحميل مواقيت الصلاة. تحقق من اتصال الإنترنت وحاول مرة أخرى.',
+    fallbackMethod: 'طريقة حساب افتراضية',
+    hijriFallback: 'التاريخ الهجري',
+    cityAria: 'اختر المدينة',
+    themeToLight: 'تفعيل الوضع الفاتح',
+    themeToDark: 'تفعيل الوضع الداكن',
+    languageButton: 'EN',
+    languageAria: 'Switch to English',
+    completed: 'تمت',
+    next: 'القادمة',
+    upcoming: 'قادمة',
+  },
+  en: {
+    brand: 'Prayer Times',
+    subtitle: 'Daily schedule',
+    today: 'Today',
+    remainingFor: 'Time remaining for',
+    dailySchedule: 'Daily schedule',
+    prayerTimes: 'Prayer Times',
+    loading: 'Loading prayer times',
+    sunrise: 'Sunrise',
+    timezone: 'Timezone',
+    method: 'Calculation Method',
+    ramadanTitle: 'Time Remaining Until Ramadan',
+    accordingToCalendar: 'According to the Hijri calendar',
+    startsOn: 'Expected to begin on',
+    calculating: 'Calculating date...',
+    ramadanError: 'Unable to determine Ramadan date',
+    ramadanUnit: 'days',
+    error: 'Unable to load prayer times. Check your internet connection and try again.',
+    fallbackMethod: 'Default calculation method',
+    hijriFallback: 'Hijri date',
+    cityAria: 'Choose city',
+    themeToLight: 'Enable light mode',
+    themeToDark: 'Enable dark mode',
+    languageButton: 'ع',
+    languageAria: 'التبديل إلى العربية',
+    completed: 'Completed',
+    next: 'Next',
+    upcoming: 'Upcoming',
+  },
+};
+
+export default function MainContent({ theme, language, onThemeChange, onLanguageChange }) {
+  const labels = translations[language];
+  const isArabic = language === 'ar';
+  const availableCities = useMemo(
+    () => cityNames.map((cityName) => ({
+      ...cityName,
+      displayName: isArabic ? cityName.ar : cityName.en,
+    })),
+    [isArabic],
+  );
+  const prayersArray = useMemo(
+    () => prayerNames.map((prayer) => ({
+      ...prayer,
+      displayName: isArabic ? prayer.ar : prayer.en,
+    })),
+    [isArabic],
+  );
+  const [city, setCity] = useState(availableCities[0]);
   const [today, setToday] = useState('');
   const [currentTime, setCurrentTime] = useState('');
-  const [city, setCity] = useState(availableCities[0]);
   const [nextPrayerIndex, setNextPrayerIndex] = useState(0);
   const [timings, setTimings] = useState({
     Fajr: '04:50',
@@ -68,11 +146,11 @@ export default function MainContent({ theme, onThemeChange }) {
         setDateInfo(data.date);
         setCalculationInfo({
           timezone: data.meta?.timezone || '—',
-          method: data.meta?.method?.name || 'طريقة حساب افتراضية',
+          method: data.meta?.method?.name || labels.fallbackMethod,
         });
       } catch (requestError) {
         if (!axios.isCancel(requestError) && requestError.name !== 'CanceledError') {
-          setError('تعذر تحميل مواقيت الصلاة. تحقق من اتصال الإنترنت وحاول مرة أخرى.');
+          setError(labels.error);
         }
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
@@ -81,7 +159,7 @@ export default function MainContent({ theme, onThemeChange }) {
 
     getTimings();
     return () => controller.abort();
-  }, [city]);
+  }, [city, labels.error, labels.fallbackMethod, language]);
 
   useEffect(() => {
     if (!hijriYear || !hijriMonth) return undefined;
@@ -118,7 +196,11 @@ export default function MainContent({ theme, onThemeChange }) {
   useEffect(() => {
     function updatePrayerCountdown() {
       const now = moment();
-      setToday(now.locale('ar-dz').format('dddd، D MMMM YYYY'));
+      setToday(
+        now
+          .locale(isArabic ? 'ar-dz' : 'en-gb')
+          .format(isArabic ? 'dddd، D MMMM YYYY' : 'dddd, MMMM D, YYYY'),
+      );
       setCurrentTime(now.format('HH:mm:ss'));
 
       let nextIndex = 0;
@@ -152,7 +234,9 @@ export default function MainContent({ theme, onThemeChange }) {
         const ramadanMinutes = String(ramadanDuration.minutes()).padStart(2, '0');
         const ramadanSeconds = String(ramadanDuration.seconds()).padStart(2, '0');
         setRamadanRemaining(
-          `${days} يوم، ${ramadanHours}:${ramadanMinutes}:${ramadanSeconds}`,
+          isArabic
+            ? `${days} يوم، ${ramadanHours}:${ramadanMinutes}:${ramadanSeconds}`
+            : `${days} ${labels.ramadanUnit}, ${ramadanHours}:${ramadanMinutes}:${ramadanSeconds}`,
         );
       }
     }
@@ -160,7 +244,7 @@ export default function MainContent({ theme, onThemeChange }) {
     updatePrayerCountdown();
     const interval = window.setInterval(updatePrayerCountdown, 1000);
     return () => window.clearInterval(interval);
-  }, [ramadanDate, timings]);
+  }, [isArabic, labels.ramadanUnit, prayersArray, ramadanDate, timings]);
 
   const handleCityChange = (event) => {
     const cityObject = availableCities.find(
@@ -170,17 +254,24 @@ export default function MainContent({ theme, onThemeChange }) {
   };
 
   const hijriDate = dateInfo?.hijri
-    ? `${dateInfo.hijri.day} ${dateInfo.hijri.month?.ar || dateInfo.hijri.month?.en} ${dateInfo.hijri.year} هـ`
-    : 'التاريخ الهجري';
+    ? isArabic
+      ? `${dateInfo.hijri.day} ${dateInfo.hijri.month?.ar || dateInfo.hijri.month?.en} ${dateInfo.hijri.year} هـ`
+      : `${dateInfo.hijri.day} ${dateInfo.hijri.month?.en || dateInfo.hijri.month?.ar} ${dateInfo.hijri.year} AH`
+    : labels.hijriFallback;
 
   const gregorianDate = dateInfo?.gregorian?.date
     ? moment(dateInfo.gregorian.date, 'DD-MM-YYYY')
-      .locale('ar-dz')
-      .format('dddd، D MMMM YYYY')
+      .locale(isArabic ? 'ar-dz' : 'en-gb')
+      .format(isArabic ? 'dddd، D MMMM YYYY' : 'dddd, MMMM D, YYYY')
     : today;
   const ramadanStartLabel = ramadanDate
-    ? moment(ramadanDate, 'DD-MM-YYYY').locale('ar-dz').format('D MMMM YYYY')
+    ? moment(ramadanDate, 'DD-MM-YYYY')
+      .locale(isArabic ? 'ar-dz' : 'en-gb')
+      .format(isArabic ? 'D MMMM YYYY' : 'MMMM D, YYYY')
     : '';
+  const selectedCityName = isArabic
+    ? city.ar
+    : city.en;
 
   const getStatus = (index) => {
     const now = moment();
@@ -201,8 +292,8 @@ export default function MainContent({ theme, onThemeChange }) {
             <MoonStar size={23} strokeWidth={1.6} />
           </div>
           <div>
-            <strong>مواقيت</strong>
-            <span>أوقات الصلاة</span>
+            <strong>{labels.brand}</strong>
+            <span>{labels.subtitle}</span>
           </div>
         </div>
 
@@ -215,15 +306,21 @@ export default function MainContent({ theme, onThemeChange }) {
           </div>
           <div className="location-chip">
             <span className="location-dot" aria-hidden="true" />
-            <span>{city.displayName}</span>
+            <span>{selectedCityName}</span>
           </div>
+          <button
+            type="button"
+            className="icon-button language-button"
+            onClick={onLanguageChange}
+            aria-label={labels.languageAria}
+          >
+            {labels.languageButton}
+          </button>
           <button
             type="button"
             className="icon-button"
             onClick={onThemeChange}
-            aria-label={
-              theme === "dark" ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الداكن"
-            }
+            aria-label={theme === 'dark' ? labels.themeToLight : labels.themeToDark}
           >
             {theme === "dark" ? (
               <Sun size={18} strokeWidth={1.8} aria-hidden="true" />
@@ -234,22 +331,22 @@ export default function MainContent({ theme, onThemeChange }) {
         </div>
       </header>
 
-      <section className="hero-grid" aria-label="ملخص مواقيت اليوم">
+      <section className="hero-grid" aria-label={labels.prayerTimes}>
         <div className="date-panel">
-          <p className="eyebrow">اليوم</p>
+          <p className="eyebrow">{labels.today}</p>
           <h1>{gregorianDate}</h1>
           <p className="hijri-date">{hijriDate}</p>
           <div className="date-divider" />
           <div className="location-line">
             <MapPin size={17} strokeWidth={1.8} aria-hidden="true" />
-            <span>{city.displayName}</span>
+            <span>{selectedCityName}</span>
             <span className="timezone">{calculationInfo.timezone}</span>
           </div>
         </div>
 
         <div className="countdown-panel">
           <div className="countdown-copy">
-            <p>متبقي على صلاة</p>
+            <p>{labels.remainingFor}</p>
             <h2>{prayersArray[nextPrayerIndex].displayName}</h2>
           </div>
           <time className="countdown-time" aria-live="polite">
@@ -268,15 +365,15 @@ export default function MainContent({ theme, onThemeChange }) {
       <section className="prayer-section" aria-labelledby="prayer-heading">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">جدول اليوم</p>
-            <h2 id="prayer-heading">مواقيت الصلاة</h2>
+            <p className="eyebrow">{labels.dailySchedule}</p>
+            <h2 id="prayer-heading">{labels.prayerTimes}</h2>
           </div>
 
           <FormControl size="small" className="city-select">
             <Select
               value={city.apiName}
               onChange={handleCityChange}
-              inputProps={{ "aria-label": "اختر المدينة" }}
+              inputProps={{ "aria-label": labels.cityAria }}
               MenuProps={{ disableScrollLock: true }}
             >
               {availableCities.map((availableCity) => (
@@ -294,7 +391,7 @@ export default function MainContent({ theme, onThemeChange }) {
         {isLoading ? (
           <div
             className="prayer-grid"
-            aria-label="جار تحميل مواقيت الصلاة"
+            aria-label={labels.loading}
             aria-busy="true"
           >
             {prayersArray.map((prayer) => (
@@ -306,10 +403,12 @@ export default function MainContent({ theme, onThemeChange }) {
             {prayersArray.map((prayer, index) => (
               <PrayerCard
                 key={prayer.key}
+                prayerKey={prayer.key}
                 name={prayer.displayName}
                 time={timings[prayer.key]}
                 isNext={index === nextPrayerIndex}
                 status={getStatus(index)}
+                labels={labels}
               />
             ))}
           </div>
@@ -322,7 +421,7 @@ export default function MainContent({ theme, onThemeChange }) {
             <Sunrise size={18} strokeWidth={1.8} />
           </span>
           <div>
-            <p>الشروق</p>
+            <p>{labels.sunrise}</p>
             <strong>{timings.Sunrise}</strong>
           </div>
         </div>
@@ -331,7 +430,7 @@ export default function MainContent({ theme, onThemeChange }) {
             <Clock3 size={18} strokeWidth={1.8} />
           </span>
           <div>
-            <p>المنطقة الزمنية</p>
+            <p>{labels.timezone}</p>
             <strong>{calculationInfo.timezone}</strong>
           </div>
         </div>
@@ -340,31 +439,31 @@ export default function MainContent({ theme, onThemeChange }) {
             <Compass size={18} strokeWidth={1.8} />
           </span>
           <div>
-            <p>طريقة الحساب</p>
+            <p>{labels.method}</p>
             <strong>{calculationInfo.method}</strong>
           </div>
         </div>
       </section>
 
-      <section className="ramadan-panel" aria-label="العد التنازلي لشهر رمضان">
+      <section className="ramadan-panel" aria-label={labels.ramadanTitle}>
         <div className="ramadan-heading">
           <span className="ramadan-icon" aria-hidden="true">
             <MoonStar size={21} strokeWidth={1.7} />
           </span>
           <div>
-            <h2>الوقت المتبقي لشهر رمضان المبارك</h2>
+            <h2>{labels.ramadanTitle}</h2>
             <p>
               {ramadanStatus === "ready"
-                ? `بداية متوقعة في ${ramadanStartLabel}`
-                : "بحسب التقويم الهجري"}
+                ? `${labels.startsOn} ${ramadanStartLabel}`
+                : labels.accordingToCalendar}
             </p>
           </div>
         </div>
         <p className="ramadan-time" aria-live="off">
           {ramadanStatus === "loading"
-            ? "جارٍ حساب الموعد..."
+            ? labels.calculating
             : ramadanStatus === "error"
-              ? "تعذر تحديد موعد رمضان"
+              ? labels.ramadanError
               : ramadanRemaining}
         </p>
       </section>

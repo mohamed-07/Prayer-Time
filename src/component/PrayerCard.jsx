@@ -2,16 +2,17 @@ import Card from '@mui/material/Card';
 import { MoonStar, Sun, SunMedium, Sunrise, Sunset } from 'lucide-react';
 
 const prayerIcons = {
-  الفجر: Sunrise,
-  الظهر: Sun,
-  العصر: SunMedium,
-  المغرب: Sunset,
-  العشاء: MoonStar,
+  Fajr: Sunrise,
+  Dhuhr: Sun,
+  Asr: SunMedium,
+  Maghrib: Sunset,
+  Isha: MoonStar,
 };
 
-export default function PrayerCard({ name, time, isNext, status }) {
-  const statusLabel = status === 'completed' ? 'تمت' : status === 'next' ? 'القادمة' : 'قادمة';
-  const PrayerIcon = prayerIcons[name];
+export default function PrayerCard({ prayerKey, name, time, isNext, status, labels }) {
+  const statusLabel =
+    status === 'completed' ? labels.completed : status === 'next' ? labels.next : labels.upcoming;
+  const PrayerIcon = prayerIcons[prayerKey];
 
   return (
     <Card
