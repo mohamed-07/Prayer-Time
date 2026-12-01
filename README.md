@@ -1,132 +1,171 @@
-# React + Vite
+# Prayer Time | مواقيت الصلاة
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+<div dir="rtl">
 
-Currently, two official plugins are available:
+تطبيق ويب حديث ومتكيف لعرض مواقيت الصلاة اليومية باللغة العربية، مع عد تنازلي للصلاة القادمة، وإمكانية اختيار المدينة والتبديل بين الوضع الداكن والفاتح.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+</div>
 
-## Expanding the ESLint configuration
+## Overview
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+**Prayer Time** is a responsive React application that retrieves accurate daily prayer times for selected cities using the Aladhan API. It presents Gregorian and Hijri dates, displays the next prayer countdown, identifies completed and upcoming prayers, and includes a Ramadan countdown.
 
+## Live Demo
 
-<!-- Readme File Write By AI Agent  *Copilot* -->
-# Prayer Times React App
-
-A modern React application that displays Islamic prayer times for selected cities, with a countdown to the next prayer. The app features a responsive UI, Arabic localization, and leverages several popular libraries and APIs.
-
----
+[View the live application](https://prayer-taiming.netlify.app/)
 
 ## Features
 
-- **Prayer Times Display:** Shows daily prayer times (Fajr, Dhuhr, Asr, Maghrib, Isha) for selected cities.
-- **Countdown Timer:** Live countdown to the next prayer.
-- **City Selection:** Dropdown to switch between supported cities.
-- **Responsive UI:** Built with Material UI for a clean, modern look.
-- **Arabic Localization:** Dates and times are shown in Arabic.
-- **Prayer Cards:** Each prayer time is displayed in a card with an Islamic-themed image.
+- Daily prayer times for Fajr, Dhuhr, Asr, Maghrib, and Isha
+- Live countdown to the next prayer
+- Gregorian and Hijri date display
+- Sunrise time, timezone, and calculation method information
+- City selection for Chlef, Algiers, and Makkah
+- Estimated Ramadan countdown
+- Dark and light themes
+- Arabic right-to-left interface
+- Loading, error, and no-data states
+- Responsive layout for desktop and mobile devices
 
----
+## Tech Stack
 
-## Technologies & Libraries Used
+- React 19
+- Vite 7
+- Material UI 7
+- Axios
+- Moment.js
+- Lucide React
+- Aladhan API
+- ESLint
 
-### 1. **React**
-- Main JavaScript library for building the user interface and managing state.
+## Screenshots
 
-### 2. **Vite**
-- Fast development build tool for React projects.
+Add an application screenshot to this section when available:
 
-### 3. **Material UI (MUI)**
-- Provides ready-to-use, customizable UI components such as `Card`, `Grid`, `Stack`, `Divider`, `FormControl`, `Select`, and `Typography`.
-- Used for layout, styling, and responsive design.
+```text
+docs/screenshots/prayer-time.png
+```
 
-### 4. **Axios**
-- Handles HTTP requests to fetch prayer times from the API.
+## Getting Started
 
-### 5. **Moment.js**
-- Used for date and time formatting, localization (Arabic), and countdown calculations.
+### Prerequisites
 
-### 6. **Aladhan Prayer Times API**
-- External API used to fetch accurate prayer times for the selected city.
+- Node.js 18 or newer
+- npm 9 or newer
 
----
+### Installation
+
+```bash
+git clone https://github.com/mohamed-07/Prayer-Time.git
+cd Prayer-Time
+npm install
+```
+
+### Development
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:5173` in your browser.
+
+### Production Build
+
+```bash
+npm run build
+```
+
+To preview the production build locally:
+
+```bash
+npm run preview
+```
+
+### Linting
+
+```bash
+npm run lint
+```
+
+## Available Scripts
+
+| Script | Description |
+| --- | --- |
+| `npm run dev` | Starts the Vite development server |
+| `npm run build` | Builds the application for production |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Runs ESLint checks |
 
 ## Project Structure
 
-```
-vite-project/
+```text
+Prayer-Time/
 ├── public/
 ├── src/
 │   ├── assets/
-│   │   └── Islamic Quotes.jpg
 │   ├── component/
-│   │   ├── MainContent.jsx      # Main logic and UI for prayer times and city selection
-│   │   └── PrayerCard.jsx       # Card component for displaying each prayer time
-│   ├── App.jsx                  # Main app entry point
-│   ├── main.jsx                 # React root rendering
+│   │   ├── MainContent.jsx
+│   │   └── PrayerCard.jsx
+│   ├── App.css
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── eslint.config.js
+├── index.html
 ├── package.json
 └── vite.config.js
 ```
 
----
+## How It Works
 
-## Component Overview
+1. The application sends a city and country request to the Aladhan API.
+2. The returned timings and calendar metadata update the dashboard.
+3. Moment.js calculates and updates the live prayer countdown every second.
+4. The Hijri date is used to request and estimate the next Ramadan start date.
+5. Theme and locale preferences are applied from the application state.
 
-### `MainContent.jsx`
-- Handles fetching prayer times from the API based on the selected city.
-- Manages state for current time, selected city, prayer times, and countdown.
-- Renders the top row (date, city, countdown), prayer cards, and city selection dropdown.
+## API
 
-### `PrayerCard.jsx`
-- Receives `name` and `time` as props.
-- Displays each prayer in a Material UI card with an image and time.
+This project uses the public Aladhan API:
 
----
+- **Prayer timings:** `https://api.aladhan.com/v1/timingsByCity`
+- **Hijri-to-Gregorian conversion:** `https://api.aladhan.com/v1/hToG/{day}-{month}-{year}`
 
-## How to Run
+An active internet connection is required to receive the latest prayer times and calendar data.
 
-### Prerequisites
+## Browser Support
 
-- Node.js (v16 or higher)
-- npm
+The application supports modern browsers, including recent versions of:
 
-### Installation
+- Google Chrome
+- Microsoft Edge
+- Mozilla Firefox
+- Safari
 
-1. **Clone the repository:**
-   ```sh
-   git clone <repository-url>
-   cd vite-project
+## Contributing
+
+Contributions are welcome.
+
+1. Fork the repository.
+2. Create a feature branch:
+
+   ```bash
+   git checkout -b feature/your-feature-name
    ```
 
-2. **Install dependencies:**
-   ```sh
-   npm install
-   ```
+3. Commit your changes with a clear message.
+4. Push the branch and open a pull request.
 
-3. **Start the development server:**
-   ```sh
-   npm run dev
-   ```
-   The app will be available at [http://localhost:5173](http://localhost:5173).
-
-### Build for Production
-
-```sh
-npm run build
-```
-
----
-
-## Credits
-
-- **Prayer times:** [Aladhan API](https://aladhan.com/prayer-times-api)
-- **UI Components:** [Material UI](https://mui.com/)
-- **Image:** `/src/assets/Islamic Quotes.jpg`
-
----
+Please keep changes focused and run `npm run lint` and `npm run build` before submitting.
 
 ## License
 
-This project is for educational purposes.
+License information has not yet been specified for this project.
+
+## Author
+
+Created and maintained by [mohamed-07](https://github.com/mohamed-07).
+
+## Data Disclaimer
+
+Prayer times are provided for convenience and should be verified against the official local mosque or competent religious authority, especially for Ramadan and Eid dates.
