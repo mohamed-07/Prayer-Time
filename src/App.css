@@ -127,8 +127,11 @@
 }
 
 .icon-button {
+  display: grid;
   width: 40px;
   height: 40px;
+  padding: 0;
+  place-items: center;
   border: 1px solid rgba(13, 58, 49, 0.10);
   border-radius: 50%;
   color: var(--emerald-900);
